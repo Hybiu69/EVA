@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciamento de Postagens</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        .container {
+            max-width: 1200px;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            padding: 20px;
+        }
+        .postagem-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .postagem-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .modal-content {
+            border-radius: 15px;
+            border: none;
+        }
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0;
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .badge {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: white;
+        }
+        .empty-state i {
+            font-size: 80px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h2 class="mb-0">📝 Gerenciamento de Postagens</h2>
+                    <button class="btn btn-light" onclick="abrirModalCadastro()">
+                        ➕ Nova Postagem
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="postagens-container" class="row">
+                    <div class="col-12 text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Carregando...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Cadastro -->
+    <div class="modal fade" id="modalCadastro" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nova Postagem</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="formPostagem">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Nome *</label>
+                                <input type="text" class="form-control" id="nome" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Número *</label>
+                                <input type="number" class="form-control" id="numero" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Rua *</label>
+                                <input type="text" class="form-control" id="rua" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Bairro *</label>
+                                <input type="text" class="form-control" id="bairro" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">URL</label>
+                            <input type="url" class="form-control" id="url" placeholder="https://exemplo.com">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Descrição</label>
+                            <textarea class="form-control" id="descricao" rows="4"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" onclick="salvarPostagem()">Salvar Postagem</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let modalCadastro;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            modalCadastro = new bootstrap.Modal(document.getElementById('modalCadastro'));
+            carregarPostagens();
+        });
+
+        function abrirModalCadastro() {
+            document.getElementById('formPostagem').reset();
+            modalCadastro.show();
+        }
+
+        async function carregarPostagens() {
+            try {
+                const response = await fetch('/postagens/');
+                const postagens = await response.json();
+                
+                const container = document.getElementById('postagens-container');
+                
+                if (postagens.length === 0) {
+                    container.innerHTML = `
+                        <div class="col-12">
+                            <div class="empty-state">
+                                <div style="font-size: 80px; margin-bottom: 20px;">📭</div>
+                                <h3>Nenhuma postagem encontrada</h3>
+                                <p>Clique em "Nova Postagem" para adicionar a primeira!</p>
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                container.innerHTML = postagens.map(postagem => `
+                    <div class="col-md-6 col-lg-4 mb-4">
+                        <div class="card postagem-card h-100">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary">${postagem.nome}</h5>
+                                <p class="card-text">
+                                    <strong>📍 Endereço:</strong><br>
+                                    ${postagem.rua}, ${postagem.numero}<br>
+                                    ${postagem.bairro}
+                                </p>
+                                ${postagem.descricao ? `
+                                    <p class="card-text">
+                                        <strong>📄 Descrição:</strong><br>
+                                        ${postagem.descricao}
+                                    </p>
+                                ` : ''}
+                                ${postagem.url ? `
+                                    <a href="${postagem.url}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                        🔗 Visitar Link
+                                    </a>
+                                ` : ''}
+                            </div>
+                            <div class="card-footer bg-light">
+                                <small class="text-muted">ID: ${postagem.id}</small>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                console.error('Erro ao carregar postagens:', error);
+                document.getElementById('postagens-container').innerHTML = `
+                    <div class="col-12">
+                        <div class="alert alert-danger" role="alert">
+                            ❌ Erro ao carregar postagens. Verifique se o servidor está rodando.
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        async function salvarPostagem() {
+            const postagem = {
+                nome: document.getElementById('nome').value,
+                numero: parseInt(document.getElementById('numero').value),
+                rua: document.getElementById('rua').value,
+                bairro: document.getElementById('bairro').value,
+                url: document.getElementById('url').value,
+                descricao: document.getElementById('descricao').value
+            };
+
+            if (!postagem.nome || !postagem.numero || !postagem.rua || !postagem.bairro) {
+                alert('Por favor, preencha todos os campos obrigatórios!');
+                return;
+            }
+
+            try {
+                const response = await fetch('/postagens/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(postagem)
+                });
+
+                if (response.ok) {
+                    modalCadastro.hide();
+                    document.getElementById('formPostagem').reset();
+                    carregarPostagens();
+                    
+                    // Mostrar mensagem de sucesso
+                    const container = document.getElementById('postagens-container');
+                    const alert = document.createElement('div');
+                    alert.className = 'alert alert-success alert-dismissible fade show';
+                    alert.innerHTML = `
+                        ✅ Postagem cadastrada com sucesso!
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    `;
+                    container.parentElement.insertBefore(alert, container);
+                    setTimeout(() => alert.remove(), 3000);
+                } else {
+                    alert('Erro ao salvar postagem. Tente novamente.');
+                }
+            } catch (error) {
+                console.error('Erro ao salvar postagem:', error);
+                alert('Erro ao salvar postagem. Verifique sua conexão.');
+            }
+        }
+    </script>
+</body>
+</html>
